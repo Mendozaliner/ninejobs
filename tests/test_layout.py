@@ -108,33 +108,17 @@ def test_fair_field_fills_the_viewbox(page):
     assert ratio > 0.78, f"fair field spans only {ratio:.0%} of the canvas (stale geometry?)"
 
 
-def test_keelesdale_wall_shape(page):
-    """Lock in the park: angled corners, flat centre, alleys deeper than centre.
-
-    Keelesdale's outfield is a square stood on one corner with the far point
-    sliced flat, so the power alleys play deeper than dead centre. That is the
-    reverse of a normal ballpark and it is the whole point of modelling this
-    field, so it gets asserted rather than eyeballed.
-    """
+def test_outfield_wall_dimensions(page):
+    """Standard arc outfield: 330 down the lines, 400 to centre, deepest in centre."""
     w = page.evaluate(
-        "() => ({ line: F.fenceR(45), alley: F.fenceR(F.CORNER_A), cf: F.fenceR(0),"
-        "         cornerA: F.CORNER_A, verts: F.FENCE.length })"
+        "() => ({ line: F.fenceR(45), alley: F.fenceR(22.5), cf: F.fenceR(0) })"
     )
-    assert round(w["line"]) == 295, f"foul line is {w['line']:.0f} ft"
-    assert round(w["cf"]) == 315, f"centre field is {w['cf']:.0f} ft"
-    assert w["alley"] > w["cf"] + 10, (
-        f"alleys ({w['alley']:.0f}) must play deeper than centre ({w['cf']:.0f})"
+    assert round(w["line"]) == 330, f"foul line is {w['line']:.0f} ft"
+    assert round(w["cf"]) == 400, f"centre field is {w['cf']:.0f} ft"
+    assert w["line"] < w["alley"] < w["cf"], (
+        f"wall should deepen toward centre: {w['line']:.0f} / "
+        f"{w['alley']:.0f} / {w['cf']:.0f}"
     )
-    assert w["verts"] == 4, "wall should be 4 vertices: pole, corner, corner, pole"
-    assert 15 < w["cornerA"] < 21, f"corner sits at {w['cornerA']:.1f} deg"
-
-    # The wall must be straight between vertices, not curved: sample the
-    # flat centre section and confirm constant depth in y.
-    ys = page.evaluate(
-        "() => [-14,-7,0,7,14].map(a => { const r = F.fenceR(a);"
-        "        return r * Math.cos(a * Math.PI / 180); })"
-    )
-    assert max(ys) - min(ys) < 0.5, f"centre-field wall is not flat: {ys}"
 
 
 def test_foul_poles_marked_at_line_ends(page):
@@ -143,7 +127,7 @@ def test_foul_poles_marked_at_line_ends(page):
     assert poles.count() == 2, f"expected 2 foul poles, got {poles.count()}"
 
     ends = page.evaluate(
-        "() => [-45, 45].map(a => { const p = F.S(F.pt(F.PARK.foulPole, a));"
+        "() => [-45, 45].map(a => { const p = F.S(F.pt(F.fenceR(a), a));"
         "        return [p.x, p.y]; })"
     )
     for i, (ex, ey) in enumerate(ends):
@@ -154,8 +138,8 @@ def test_foul_poles_marked_at_line_ends(page):
         )
 
 
-def test_outfielders_play_off_the_wall(page):
-    """OF depth is derived from the wall, so nobody stands on the track."""
+def test_outfielders_stand_in_front_of_the_wall(page):
+    """Nobody should be aligned on the warning track or past the fence."""
     cushions = page.evaluate(
         "() => { const a = ALIGN.compute({r1:0,r2:0,r3:0,outs:0,hand:'R',"
         "          flags:{noDoubles:0,infieldIn:0,bunt:0,guardLines:0,pullHeavy:0}});"
@@ -163,7 +147,7 @@ def test_outfielders_play_off_the_wall(page):
         "          return F.fenceR(F.ang(s)) - F.dist(s); }); }"
     )
     for pos, c in zip(("LF", "CF", "RF"), cushions):
-        assert 40 < c < 90, f"{pos} plays {c:.0f} ft off the wall"
+        assert c > 30, f"{pos} plays only {c:.0f} ft off the wall"
 
 
 def test_no_horizontal_page_scroll(page):

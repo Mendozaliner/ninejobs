@@ -26,16 +26,10 @@ const ALIGN = (() => {
     '2B': { d: 142, a:  21 },
     SS:   { d: 142, a: -21 },
     '3B': { d: 112, a: -38 },
-    // Outfielders are stored as a CUSHION off the wall rather than a fixed
-    // depth, so they re-position themselves correctly if the park is
-    // re-shaped. At Keelesdale that matters: the wall is 295 down the lines,
-    // 331 in the alleys and only 315 in dead center.
-    LF: { cushion: 62, a: -30 },
-    CF: { cushion: 68, a:   0 },
-    RF: { cushion: 62, a:  30 },
+    LF: { d: 288, a: -30 },
+    CF: { d: 308, a:   0 },
+    RF: { d: 288, a:  30 },
   };
-
-  const OUTFIELD = ['LF', 'CF', 'RF'];
 
   const DEPTH_NAMES = {
     standard: 'Standard depth',
@@ -127,7 +121,7 @@ const ALIGN = (() => {
 
     /* ---- 4. game-context overlays ---------------------------------------- */
     if (s.flags.noDoubles) {
-      OUTFIELD.forEach(p => a[p].cushion -= 30);
+      ['LF', 'CF', 'RF'].forEach(p => a[p].d += 32);
       a['3B'].a -= 4; a['1B'].a += 4;
       calls.push('NO DOUBLES — outfield 30+ ft deeper, corners tucked toward the lines. ' +
                  'Give up the single, never the double.');
@@ -141,15 +135,8 @@ const ALIGN = (() => {
     }
 
     /* ---- 5. materialize --------------------------------------------------- */
-    // Outfield depth is resolved last, against the wall distance at whatever
-    // angle the shading modifiers left them on.
     const out = {};
-    POSITIONS.forEach(p => {
-      const d = a[p].cushion !== undefined
-        ? Math.max(165, F.fenceR(a[p].a) - a[p].cushion)
-        : a[p].d;
-      out[p] = F.clampToField(F.pt(d, a[p].a));
-    });
+    POSITIONS.forEach(p => out[p] = F.clampToField(F.pt(a[p].d, a[p].a)));
 
     return { spots: out, depth, depthName: DEPTH_NAMES[depth], calls, notes };
   }

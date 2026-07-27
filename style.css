@@ -101,15 +101,15 @@ svg#field {
 /* The backdrop behind the diamond is the SAME fill as the settings and
    assignments cards, so the field reads as artwork sitting on the card
    rather than as a separate blue panel. */
-.outofplay  { fill: var(--panel); }
-.grass      { fill: var(--grass); }    /* foul side of the lines */
-.fairgrass  { fill: var(--grass2); }   /* fair territory */
-.infgrass   { fill: var(--grass3); }   /* the infield octagon */
+.foulground { fill: var(--panel); }
+.grass      { fill: var(--grass2); }   /* fair outfield */
+.infgrass   { fill: var(--grass3); }   /* inside the base paths */
 .track      { fill: var(--track); }
 .dirt       { fill: var(--dirt); }
+.basepath   { stroke: var(--dirt); stroke-width: 5; fill: none; opacity: .95; }
+.mound      { fill: var(--dirt); }
 .foulline   { stroke: var(--chalk); stroke-width: 1.6; opacity: .9; fill: none; }
-.fence      { stroke: #06101f; stroke-width: 3.5; fill: none;
-              stroke-linejoin: round; stroke-linecap: round; }
+.fence      { stroke: #06101f; stroke-width: 3; fill: none; }
 /* Yellow markers standing where each foul line ends at the wall. */
 .foulpole   { fill: var(--pole); stroke: #6b4a00; stroke-width: 1; }
 .polehalo   { fill: var(--pole); opacity: .28; stroke: none; }
