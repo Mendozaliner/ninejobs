@@ -28,6 +28,25 @@
 <meta name="twitter:description" content="Every ball in play gives nine fielders a job. Set the situation, drop the ball anywhere, and see where all nine go.">
 <meta name="twitter:image" content="https://ninejobs.ca/og-image.png?v=16">
 <meta name="twitter:image:alt" content="Nine Jobs — a baseball diamond with all nine fielders numbered at their positions.">
+
+<!-- Structured data. Tells Google this is a free interactive tool rather than
+     an article, which is what makes a rich result eligible. No ?v= stamp: this
+     is inline, so it can never be served stale against the HTML. -->
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Nine Jobs",
+  "alternateName": "9 Jobs Baseball",
+  "url": "https://ninejobs.ca/",
+  "applicationCategory": "SportsApplication",
+  "operatingSystem": "Any modern browser",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": "en-CA",
+  "description": "Interactive baseball defensive positioning tool. Set the runners, outs and game situation, drop the ball anywhere on the field, and see where all nine fielders go on any ball in play.",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CAD" }
+}
+</script>
 <!-- Cache tell-tale. Bump alongside the ?v= query strings below. Not shown on
      the page any more, but the layout tests still assert the two agree, which is
      what catches a browser serving a stale style.css against fresh HTML. -->
