@@ -156,7 +156,7 @@
     place(align.spots, instant);
     drawMarker(); drawThrowLanes(); renderPanel();
     document.getElementById('hint').innerHTML =
-      'Drag the <b>orange marker</b> anywhere to set where the ball goes, then hit <b>Run the play</b>.';
+      'Drag the <b>ball marker</b> anywhere to set where the ball goes, then hit <b>Run the play</b>.';
   }
 
   function runPlay() {
