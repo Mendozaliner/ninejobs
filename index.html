@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Diamond IQ — Defensive Positioning Cheat Sheet</title>
+<link rel="stylesheet" href="style.css?v=7">
+</head>
+<body>
+
+<header>
+  <h1>Diamond IQ <span class="sub">defensive positioning &amp; responsibility engine</span></h1>
+  <div class="park">Keelesdale North Park &middot; Toronto</div>
+  <div class="badge" id="coverageBadge">&nbsp;</div>
+  <!-- Bump this alongside the ?v= query strings on every asset. If the stamp
+       on screen is older than the one here, the page came out of the browser
+       cache and nothing else you are looking at can be trusted. -->
+  <div class="build">v7</div>
+</header>
+
+<main>
+  <aside class="panel left">
+
+    <div class="group">
+      <h2>Situation</h2>
+
+      <label class="lbl">Runners on base</label>
+      <div class="seg" id="runners">
+        <button data-base="1">1st</button>
+        <button data-base="2">2nd</button>
+        <button data-base="3">3rd</button>
+      </div>
+      <div class="statestrip" id="baseState">Bases empty</div>
+
+      <label class="lbl">Outs</label>
+      <div class="seg exclusive" id="outs">
+        <button data-outs="0" class="on">0</button>
+        <button data-outs="1">1</button>
+        <button data-outs="2">2</button>
+      </div>
+
+      <label class="lbl">Batter</label>
+      <div class="seg exclusive" id="batter">
+        <button data-hand="R" class="on">Right-handed</button>
+        <button data-hand="L">Left-handed</button>
+      </div>
+
+      <label class="lbl">Game context</label>
+      <div class="seg wrap" id="flags">
+        <button data-flag="noDoubles">No doubles (late, protecting lead)</button>
+        <button data-flag="infieldIn">Force infield in</button>
+        <button data-flag="bunt">Bunt expected</button>
+        <button data-flag="guardLines">Guard the lines</button>
+        <button data-flag="pullHeavy">Extreme pull hitter</button>
+      </div>
+
+      <label class="lbl">Ball in play</label>
+      <div class="seg exclusive" id="traj">
+        <button data-traj="ground" class="on">Ground ball</button>
+        <button data-traj="line">Line drive</button>
+        <button data-traj="fly">Fly ball</button>
+      </div>
+
+      <div class="callout" id="callout">Set a situation, then drag the marker.</div>
+    </div>
+
+  </aside>
+
+  <section class="fieldwrap">
+    <svg id="field" viewBox="0 0 500 380" preserveAspectRatio="xMidYMid meet"></svg>
+    <div class="fieldbar">
+      <div class="hint" id="hint">Drag the <b>orange marker</b> anywhere to set where the ball goes.</div>
+      <div class="btnrow">
+        <button id="btnPlay" class="primary">&#9654; Run the play</button>
+        <button id="btnReset">&#8635; Reset to alignment</button>
+      </div>
+    </div>
+  </section>
+
+  <aside class="panel right">
+    <div class="group">
+      <h2>Assignments</h2>
+      <div id="assignments" class="assign"></div>
+    </div>
+  </aside>
+</main>
+
+<script src="js/geometry.js?v=7"></script>
+<script src="js/alignment.js?v=7"></script>
+<script src="js/plays.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
+</body>
+</html>
