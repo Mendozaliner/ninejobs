@@ -1,18 +1,18 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coach Zak Baseball — Defensive Positioning Cheat Sheet</title>
-<link rel="stylesheet" href="style.css?v=6">
+<title>Coach Zak Baseball &mdash; Defensive Positioning Cheat Sheet</title>
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 
 <header>
   <h1>Coach Zak Baseball <span class="sub">defensive positioning &amp; responsibility engine</span></h1>
-  <!-- Bump alongside the ?v= query strings. If this doesn't say v6, the page
+  <!-- Bump alongside the ?v= query strings. If this doesn't say v10, the page
        came out of the browser cache and nothing else on screen can be trusted. -->
-  <div class="build">v6</div>
+  <div class="build">v10</div>
 </header>
 
 <main>
@@ -64,12 +64,14 @@
   </aside>
 
   <section class="fieldwrap">
-    <svg id="field" viewBox="0 0 550 475" preserveAspectRatio="xMidYMid meet"></svg>
+    <svg id="field" viewBox="0 0 500 380" preserveAspectRatio="xMidYMid meet"></svg>
     <div class="fieldbar">
       <div class="hint" id="hint">Drag the <b>ball marker</b> anywhere to set where the ball goes.</div>
       <div class="btnrow">
-        <button id="btnPlay" class="primary">▶ Run the play</button>
-        <button id="btnReset">↺ Reset to alignment</button>
+        <!-- HTML entities, not literal glyphs: this file gets rewritten by
+             tooling that has mangled the UTF-8 arrows more than once. -->
+        <button id="btnPlay" class="primary">&#9654; Run the play</button>
+        <button id="btnReset">&#8635; Reset to alignment</button>
       </div>
     </div>
   </section>
@@ -82,9 +84,9 @@
   </aside>
 </main>
 
-<script src="js/geometry.js?v=6"></script>
-<script src="js/alignment.js?v=6"></script>
-<script src="js/plays.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/geometry.js?v=10"></script>
+<script src="js/alignment.js?v=10"></script>
+<script src="js/plays.js?v=10"></script>
+<script src="js/app.js?v=10"></script>
 </body>
 </html>

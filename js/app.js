@@ -281,7 +281,10 @@
   ALIGN.POSITIONS.forEach(p => moveNode(p, align.spots[p]));
 
   setTimeout(() => countCoverage(n => {
-    document.getElementById('coverageBadge').innerHTML =
+    // The header may or may not carry a badge, depending on the theme.
+    const badge = document.getElementById('coverageBadge');
+    if (!badge) return;
+    badge.innerHTML =
       `<b>24</b> base&ndash;out states &middot; <b>48</b> alignments &middot; ` +
       `<b>${n}</b> distinct responsibility patterns`;
   }), 200);
