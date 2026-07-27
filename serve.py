@@ -1,4 +1,4 @@
-"""Dev server for Diamond IQ.
+"""Dev server for Nine Jobs.
 
 Plain `python -m http.server` lets the browser cache style.css / js/*.js, which
 means an edit to the CSS can silently not show up while the freshly-reloaded
@@ -8,12 +8,25 @@ This server sends no-store on everything so a plain reload is always truthful.
     python serve.py [port]
 """
 
+import socket
 import sys
 from functools import partial
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 ROOT = Path(__file__).parent
+
+
+def lan_ip():
+    """This machine's address on the local network, for testing from a phone."""
+    s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+    try:
+        s.connect(("8.8.8.8", 80))     # no packets sent; just picks the route
+        return s.getsockname()[0]
+    except OSError:
+        return None
+    finally:
+        s.close()
 
 
 class NoCacheHandler(SimpleHTTPRequestHandler):
@@ -39,8 +52,14 @@ class NoCacheHandler(SimpleHTTPRequestHandler):
 def main():
     port = int(sys.argv[1]) if len(sys.argv) > 1 else 8777
     handler = partial(NoCacheHandler, directory=str(ROOT))
-    with ThreadingHTTPServer(("127.0.0.1", port), handler) as httpd:
-        print(f"Diamond IQ dev server -> http://127.0.0.1:{port}  (no-store)")
+    # Bind every interface, not just loopback, so a phone or iPad on the same
+    # Wi-Fi can reach it. Dev only — this is not a server to expose anywhere.
+    with ThreadingHTTPServer(("0.0.0.0", port), handler) as httpd:
+        print(f"Nine Jobs dev server (no-store)")
+        print(f"  this machine -> http://127.0.0.1:{port}")
+        ip = lan_ip()
+        if ip:
+            print(f"  phone / iPad -> http://{ip}:{port}   (same Wi-Fi)")
         httpd.serve_forever()
 
 

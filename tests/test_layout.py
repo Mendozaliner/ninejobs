@@ -1,4 +1,4 @@
-"""Layout regression tests for Diamond IQ.
+"""Layout regression tests for Nine Jobs.
 
 Verifies the three-column arrangement (settings | field | assignments) and that
 the field graphic actually fills its column. Run with the dev server up:
@@ -20,16 +20,23 @@ SHOTS.mkdir(exist_ok=True)
 WIDE = {"width": 1920, "height": 1080}
 
 
+# One driver for the whole module. Two concurrent sync_playwright() contexts in
+# the same thread is an error, so every fixture below shares this one.
 @pytest.fixture(scope="module")
-def page():
-    with sync_playwright() as pw:
-        browser = pw.chromium.launch()
-        ctx = browser.new_context(viewport=WIDE)
-        pg = ctx.new_page()
-        pg.goto(BASE, wait_until="networkidle")
-        pg.wait_for_timeout(400)
-        yield pg
-        browser.close()
+def pw():
+    with sync_playwright() as p:
+        yield p
+
+
+@pytest.fixture(scope="module")
+def page(pw):
+    browser = pw.chromium.launch()
+    ctx = browser.new_context(viewport=WIDE)
+    pg = ctx.new_page()
+    pg.goto(BASE, wait_until="networkidle")
+    pg.wait_for_timeout(400)
+    yield pg
+    browser.close()
 
 
 def boxes(page):
@@ -51,7 +58,7 @@ def test_assets_are_cache_busted(page):
     silently served a stale style.css, so the layout looked broken while the
     source on disk was correct.
     """
-    stamp = page.locator(".build").inner_text().strip()
+    stamp = (page.get_attribute("meta[name=build]", "content") or "").strip()
     assert stamp.startswith("v"), f"missing build stamp, got {stamp!r}"
     version = stamp[1:]
 
@@ -184,3 +191,95 @@ def test_narrow_viewport_stacks(page):
     )
     assert over <= 0, f"narrow layout scrolls horizontally by {over}px"
     page.set_viewport_size(WIDE)
+
+
+# ---------------------------------------------------------------- touch devices
+#
+# Real device profiles, not just a narrow window: these carry touch emulation and
+# the device pixel ratio, so `pointer: coarse` actually applies and the on-field
+# SVG text is measured at the size a phone really renders it.
+
+TOUCH_DEVICES = ["iPhone 13", "iPad (gen 7)"]
+
+
+@pytest.fixture(params=TOUCH_DEVICES)
+def device_page(pw, request):
+    browser = pw.chromium.launch()
+    ctx = browser.new_context(**pw.devices[request.param])
+    pg = ctx.new_page()
+    pg.goto(BASE, wait_until="networkidle")
+    pg.wait_for_timeout(400)
+    pg.device_name = request.param
+    yield pg
+    browser.close()
+
+
+def test_touch_device_has_no_horizontal_scroll(device_page):
+    """Nothing may run off the side of a phone or tablet."""
+    slug = device_page.device_name.replace(" ", "_").replace("(", "").replace(")", "")
+    device_page.screenshot(path=str(SHOTS / f"device_{slug}.png"), full_page=True)
+    over = device_page.evaluate(
+        "() => document.documentElement.scrollWidth - document.documentElement.clientWidth"
+    )
+    assert over <= 0, f"{device_page.device_name} scrolls horizontally by {over}px"
+
+
+def test_touch_targets_are_at_least_44px(device_page):
+    """Apple's minimum. These buttons are the entire interface."""
+    small = device_page.evaluate(
+        "() => [...document.querySelectorAll('button')]"
+        "        .map(b => ({t: b.textContent.trim(), h: b.getBoundingClientRect().height}))"
+        "        .filter(x => x.h < 44)"
+    )
+    assert not small, f"{device_page.device_name} has undersized targets: {small}"
+
+
+def test_field_labels_are_legible_on_the_device(device_page):
+    """The labels are drawn in viewBox units, so they shrink with the field.
+
+    On a 390px phone the canvas renders at ~0.64 scale, so an unscaled 9.5-unit
+    label lands near 6 real pixels. Measure what the device actually paints.
+    """
+    device_page.click("#btnPlay")
+    device_page.wait_for_timeout(1300)
+
+    px = device_page.evaluate(
+        "() => { const svg = document.getElementById('field');"
+        "        const scale = svg.getBoundingClientRect().width / svg.viewBox.baseVal.width;"
+        "        const f = el => parseFloat(getComputedStyle(el).fontSize) * scale;"
+        "        return { pos: f(document.querySelector('#players .plabel')),"
+        "                 role: f(document.querySelector('#players .rolelabel')) }; }"
+    )
+    assert px["pos"] >= 9, f"{device_page.device_name}: position labels render at {px['pos']:.1f}px"
+    assert px["role"] >= 8, f"{device_page.device_name}: role labels render at {px['role']:.1f}px"
+
+
+def test_field_leaves_room_to_scroll(device_page):
+    """The field swallows touches, so it must not fill the viewport."""
+    h = device_page.evaluate(
+        "() => document.getElementById('field').getBoundingClientRect().height"
+    )
+    vh = device_page.evaluate("() => window.innerHeight")
+    assert h <= vh * 0.85, (
+        f"{device_page.device_name}: field is {h:.0f}px of a {vh:.0f}px viewport — "
+        "nothing left to scroll by"
+    )
+
+
+def test_memorial_patch_and_footer_present(page):
+    """The ZAK / 13 patch sits top-right; the footer is the plain tribute line."""
+    assert page.locator("footer svg.patch").count() == 0, \
+        "footer should be the tribute line only, no patch"
+
+    patch = page.locator("header svg.patch")
+    assert patch.count() == 1, "memorial patch missing from the top-right corner"
+
+    box = patch.bounding_box()
+    assert abs(box["width"] - box["height"]) < 1, f"patch is not round: {box}"
+    assert box["width"] >= 30, f"patch is only {box['width']:.0f}px"
+
+    assert patch.locator(".patch-name").text_content().strip() == "ZAK"
+    assert patch.locator(".patch-num").text_content().strip() == "13"
+
+    footer = page.locator("footer").inner_text()
+    assert "Zakkak" in footer, f"footer reads {footer!r}"

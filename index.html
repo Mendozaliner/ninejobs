@@ -2,17 +2,44 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Coach Zak Baseball &mdash; Defensive Positioning Cheat Sheet</title>
-<link rel="stylesheet" href="style.css?v=11">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nine Jobs &mdash; Baseball Defensive Positioning</title>
+<meta name="description" content="Every ball in play gives nine fielders a job. Set the situation, drop the ball anywhere, and see where all nine go.">
+<meta name="theme-color" content="#0c2340">
+<!-- Cache tell-tale. Bump alongside the ?v= query strings below. Not shown on
+     the page any more, but the layout tests still assert the two agree, which is
+     what catches a browser serving a stale style.css against fresh HTML. -->
+<meta name="build" content="v16">
+<link rel="icon" href="favicon.svg?v=16" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png?v=16">
+<link rel="manifest" href="site.webmanifest?v=16">
+<link rel="stylesheet" href="style.css?v=16">
 </head>
 <body>
 
 <header>
-  <h1>Coach Zak Baseball <span class="sub">defensive positioning &amp; responsibility engine</span></h1>
-  <!-- Bump alongside the ?v= query strings. If this doesn't say v10, the page
-       came out of the browser cache and nothing else on screen can be trusted. -->
-  <div class="build">v11</div>
+  <!-- 9J's lettermark, sitting straight on the header with no disc behind it.
+       The "J's" is navy in the source artwork; on this navy header it becomes
+       white so the mark still reads. -->
+  <svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Nine Jobs">
+    <text class="logo-text" x="50" y="74"><tspan class="logo-9">9</tspan><tspan
+      class="logo-j">J</tspan><tspan class="logo-suffix">&#8217;s</tspan></text>
+  </svg>
+
+  <div class="brand">
+    <h1>Nine Jobs</h1>
+    <p class="sub">Defensive Positioning &amp; Responsibility Engine</p>
+  </div>
+
+  <div class="headright">
+    <svg class="patch" viewBox="0 0 100 100" role="img"
+         aria-label="In memory of Coach Zak, number 13">
+      <circle class="patch-disc" cx="50" cy="50" r="49"/>
+      <circle class="patch-ring" cx="50" cy="50" r="44"/>
+      <text class="patch-name" x="50" y="34">ZAK</text>
+      <text class="patch-num"  x="50" y="76">13</text>
+    </svg>
+  </div>
 </header>
 
 <main>
@@ -84,9 +111,11 @@
   </aside>
 </main>
 
-<script src="js/geometry.js?v=11"></script>
-<script src="js/alignment.js?v=11"></script>
-<script src="js/plays.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<footer>In memory of Peter &ldquo;Coach Zak&rdquo; Zakkak</footer>
+
+<script src="js/geometry.js?v=16"></script>
+<script src="js/alignment.js?v=16"></script>
+<script src="js/plays.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

@@ -153,10 +153,9 @@ const F = (() => {
     // fence
     el('path', { d: path(fencePoints(), false), class: 'fence' });
 
-    // foul poles: yellow markers standing where each line meets the fence
+    // foul poles: plain yellow dots where each line meets the fence
     [-45, 45].forEach(a => {
       const s = S(pt(fenceR(a), a));
-      el('circle', { cx: s.x, cy: s.y, r: 9, class: 'polehalo' });
       el('circle', { cx: s.x, cy: s.y, r: 5, class: 'foulpole' });
     });
 
@@ -173,16 +172,6 @@ const F = (() => {
     const h = S(BASES.home);
     el('rect', { x: h.x - 3.5, y: h.y - 3.5, width: 7, height: 7,
                  transform: `rotate(45 ${h.x} ${h.y})`, class: 'bag' });
-
-    // distance markers
-    [[-45, '330'], [0, '400'], [45, '330']].forEach(([a, txt]) => {
-      const s = S(pt(fenceR(a) - 26, a));
-      const t = document.createElementNS(NS, 'text');
-      t.setAttribute('x', s.x); t.setAttribute('y', s.y);
-      t.setAttribute('class', 'distmark');
-      t.textContent = txt;
-      g.appendChild(t);
-    });
 
     svg.appendChild(g);
   }

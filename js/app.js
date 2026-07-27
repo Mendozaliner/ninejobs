@@ -100,7 +100,7 @@
   /* ---------------- panel ---------------- */
 
   const ROLE_CLASS = r =>
-    /FIELD IT|CATCH IT|RUN IT DOWN/.test(r) ? 'r-field'
+    /FIELD IT|CATCH|RUN IT DOWN|CHASE/.test(r) ? 'r-field'
     : /CUTOFF|RELAY/.test(r)                ? 'r-cut'
     : /COVER|RECEIVE|FORCE|PIVOT|TAG/.test(r) ? 'r-cover'
     : /BACK UP/.test(r)                     ? 'r-backup'
@@ -156,7 +156,7 @@
     place(align.spots, instant);
     drawMarker(); drawThrowLanes(); renderPanel();
     document.getElementById('hint').innerHTML =
-      'Drag the <b>orange marker</b> anywhere to set where the ball goes, then hit <b>Run the play</b>.';
+      'Drag the <b>ball marker</b> anywhere to set where the ball goes, then hit <b>Run the play</b>.';
   }
 
   function runPlay() {

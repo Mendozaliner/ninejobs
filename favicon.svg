@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="50" fill="#0c2340"/>
+  <text x="50" y="68" text-anchor="middle" font-weight="600" letter-spacing="-1"
+        font-family="Futura, Century Gothic, Avenir Next, Trebuchet MS, sans-serif"
+        font-size="50">
+    <tspan fill="#ff8442">9</tspan><tspan fill="#ffffff">J</tspan><tspan
+      fill="#ffffff" font-size="26">&#8217;s</tspan>
+  </text>
+</svg>

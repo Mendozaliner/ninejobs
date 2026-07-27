@@ -34,6 +34,49 @@ const PLAYS = (() => {
   const BASE_LABEL = { home: 'HOME', first: '1ST', second: '2ND', third: '3RD' };
 
   /* ------------------------------------------------------------------ */
+  /* Bag coverage on a catchable ball                                   */
+  /* ------------------------------------------------------------------ */
+
+  /* Every bag needs a body on it: a caught pop-up is a live ball — runners tag —
+   * and a dropped one is a force play. `off` lists the fielders who are chasing
+   * the ball or backing it up and so cannot be on their own bag; the next name
+   * in each bag's candidate list inherits it.
+   *
+   * The lists are ordered so the standard reliefs fall out:
+   *   1B goes for it -> 2B covers first
+   *   3B goes for it -> SS covers third
+   *   2B goes for it -> SS covers second
+   *   SS goes for it -> 2B covers second
+   *   C  goes for it -> P  covers home
+   */
+  const BAG_DUTY = [
+    ['first',  ['1B', '2B', 'SS', 'P']],
+    ['second', ['2B', 'SS', '1B', 'CF']],
+    ['third',  ['3B', 'SS', '2B', 'LF']],
+    ['home',   ['C',  'P',  '1B']],
+  ];
+  const BAG_DETAIL = {
+    first:  'Stand on first — a tagging runner and a dropped ball both end up there.',
+    second: 'Take second — that is where the runner goes if he tags.',
+    third:  'Take third — the runner at second tags up on a catch.',
+    home:   'Own the plate — the runner at third can tag and score.',
+  };
+
+  function coverBags(set, has, off) {
+    const taken = [];
+    const busy  = p => off.indexOf(p) >= 0 || taken.indexOf(p) >= 0;
+    BAG_DUTY.forEach(([bag, candidates]) => {
+      const man = candidates.find(p => !busy(p));
+      // `has(man)` means the man who owns this bag already has a job that keeps
+      // him on it — the catcher directing traffic from the plate, say. Leave him
+      // alone instead of pushing the bag down to the next name on the list.
+      if (!man || has(man)) return;
+      taken.push(man);
+      set(man, 'COVER ' + BASE_LABEL[bag], BAG_DETAIL[bag], BASE_PT[bag]);
+    });
+  }
+
+  /* ------------------------------------------------------------------ */
   /* 1. Classify the batted ball                                        */
   /* ------------------------------------------------------------------ */
 
@@ -156,18 +199,28 @@ const PLAYS = (() => {
       case 'infieldPop': {
         const near = nearestInfielder(align, ball).p;
         set(near, 'CATCH', 'Call it loud and early — you have priority, take it.', ball);
-        set('C', near === 'C' ? 'CATCH' : 'DIRECT',
-            near === 'C' ? 'Rip the mask off, find it, call it.'
-                         : 'You see the whole field — call the name of the guy who has it.',
-            near === 'C' ? ball : B.home);
-        set('P', near === 'P' ? 'CATCH' : 'CLEAR OUT',
-            near === 'P' ? 'It is yours only if nobody else can get there.'
-                         : 'Get out of the way and point at the ball.',
-            near === 'P' ? ball : B.mound);
+
+        // The catcher runs the traffic on every infield pop he is not catching.
+        if (near !== 'C') set('C', 'DIRECT / COVER HOME',
+          'Mask off, you see the whole field — call the name of the guy who has it, then get back on the plate.',
+          B.home);
+
+        // Whoever went to get it has left a bag open. Fill it.
+        coverBags(set, has, [near]);
+
+        // The pitcher owns no bag of his own, so unless he inherited home he
+        // gets out of the way.
+        if (!has('P')) set('P', near === 'P' ? 'CATCH' : 'CLEAR OUT',
+          near === 'P' ? 'It is yours only if nobody else can get there.'
+                       : 'Get out of the way and point at the ball.',
+          near === 'P' ? ball : B.mound);
+
+        // Any infielder left without a bag backs up the catch.
         ['1B', '2B', 'SS', '3B'].forEach(p => {
-          if (!A[p]) set(p, 'CLEAR / COVER', 'Peel off and get to your bag in case it drops.',
-                         nearestBase(align.spots[p]));
+          if (!has(p)) set(p, 'BACK UP', 'No bag on this one — get behind the catch in case it is dropped.',
+                           F.lerp(ball, align.spots[p], 0.35));
         });
+
         if (sit.outs < 2 && (sit.r1 || sit.r2 || sit.r3)) {
           outcome = 'Infield fly is in effect if 1st & 2nd (or bases loaded) are occupied with less than two outs — batter is out on the umpire\'s call, runners advance at their own risk.';
         }
@@ -187,18 +240,8 @@ const PLAYS = (() => {
 
       /* ---------------- foul / gone ---------------------------------- */
       case 'foulPop': {
-        const side = c.side === 'L' ? ['3B', 'LF'] : ['1B', 'RF'];
-        set('C', 'CATCH / DIRECT', 'Mask off, find it, then get out of the way if a fielder calls you off.', ball);
-        set(side[0], 'CATCH', 'You have priority over the catcher — call it early.', ball);
-        set(side[1], 'BACK UP', 'Sprint in behind the play — you have the best angle on a drifting ball.',
-            F.lerp(ball, align.spots[side[1]], 0.28));
-        set('P', 'BACK UP', 'Get behind it in foul ground and point.', F.lerp(ball, B.mound, 0.35));
-        if (c.side === 'R') set('2B', 'BACK UP', 'Slide over behind the first baseman.',
-                                F.lerp(ball, align.spots['2B'], 0.4));
-        else set('SS', 'BACK UP', 'Slide over behind the third baseman.',
-                 F.lerp(ball, align.spots.SS, 0.4));
-        title = 'Foul pop-up';
-        outcome = 'Live ball — it can be caught. Runners may tag and advance after the catch.';
+        const r = foulPop(sit, ball, align, set, has, c);
+        title = r.title; outcome = r.outcome;
         break;
       }
 
@@ -224,9 +267,63 @@ const PLAYS = (() => {
     return { kind: c.kind, title, outcome, assign: A, target: throwTarget(sit, c.kind) };
   }
 
-  function nearestBase(p) {
-    return [B.first, B.second, B.third]
-      .map(b => ({ b, r: F.gap(b, p) })).sort((x, y) => x.r - y.r)[0].b;
+  /* ------------------------------------------------------------------ */
+  /* Foul pop-up — who takes it is a function of how deep it is          */
+  /* ------------------------------------------------------------------ */
+
+  /* Measured in feet from home plate, on the side of the field the ball went:
+   *   short ............ the catcher has it, it never leaves his area
+   *   somewhat short ... the corner infielder (1B on the right, 3B on the left)
+   *   medium ........... the middle infielder (2B on the right, SS on the left)
+   *   deep ............. the outfielder (RF on the right, LF on the left)
+   * `back` is the next man out on that side — he has the better angle on a ball
+   * drifting away from the guy calling for it.
+   */
+  const FOUL_BANDS = [
+    { max:  55, name: 'short',          R: 'C',  L: 'C',  backR: '1B', backL: '3B' },
+    { max: 120, name: 'somewhat short', R: '1B', L: '3B', backR: 'RF', backL: 'LF' },
+    { max: 205, name: 'medium',         R: '2B', L: 'SS', backR: 'RF', backL: 'LF' },
+    { max: Infinity, name: 'deep',      R: 'RF', L: 'LF', backR: 'CF', backL: 'CF' },
+  ];
+
+  const FOUL_CALL = {
+    C:    'It is in your area — mask off, get on top of it and squeeze it.',
+    '1B': 'Off the bag and into foul ground — you have priority over the catcher, call it early.',
+    '3B': 'Off the bag and into foul ground — you have priority over the catcher, call it early.',
+    '2B': 'Drift back into short right foul ground — you are going out, not the first baseman.',
+    SS:   'Drift back into short left foul ground — you are going out, not the third baseman.',
+    RF:   'Too deep for the infield — come in hard and take it.',
+    LF:   'Too deep for the infield — come in hard and take it.',
+  };
+
+  function foulPop(sit, ball, align, set, has, c) {
+    const right  = c.side === 'R';
+    const band   = FOUL_BANDS.find(b => c.d < b.max);
+    const taker  = right ? band.R : band.L;
+    const backer = right ? band.backR : band.backL;
+
+    set(taker, 'CATCH', FOUL_CALL[taker], ball);
+
+    // The catcher runs the traffic on anything he is not catching himself.
+    if (taker !== 'C') set('C', 'DIRECT / COVER HOME',
+      'Mask off, find it, call the name of the guy who has it, then get back on the plate.', B.home);
+
+    if (backer !== taker && !has(backer))
+      set(backer, 'BACK UP', 'Get in behind him — you have the best angle on a ball drifting away.',
+          F.lerp(ball, align.spots[backer], 0.3));
+
+    // The taker and his backup are both off their bags.
+    coverBags(set, has, [taker, backer]);
+
+    if (!has('P')) set('P', 'BACK UP',
+      'Into foul ground behind the play — point at the ball and stay out of the way.',
+      F.lerp(ball, B.mound, 0.4));
+
+    return {
+      title: `Foul pop-up, ${band.name} — ${taker} has it`,
+      outcome: 'Live ball, it can be caught. Runners may tag and advance after the catch, ' +
+               'so every bag stays covered.',
+    };
   }
 
   /* ------------------------------------------------------------------ */
@@ -360,14 +457,28 @@ const PLAYS = (() => {
     }
 
     /* ---- fly out with nobody to throw ---- */
+    // Nobody stands still on a fly ball. The out is not real until it is
+    // squeezed, so the infield sets up the cutoff and mans the bags exactly as
+    // it would on a base hit — if the ball drops, the play is already organised.
     if ((c.kind === 'flyOut' || c.kind === 'lineOut') && !target) {
       title = c.kind === 'flyOut' ? 'Fly out' : 'Line out';
-      outcome = sit.outs >= 2 ? 'Third out — inning over.' : 'Out recorded. No runners to worry about.';
+      outcome = (sit.outs >= 2 ? 'Third out — inning over. ' : 'Out recorded. ') +
+                'Play it out anyway: cutoff lined up and every bag manned until it is in his glove.';
       OF.filter(p => p !== fielder).forEach(p =>
         set(p, 'BACK UP', 'Get behind him — you are the safety net.',
             F.lerp(ball, align.spots[p], 0.35)));
-      set('C', 'COVER HOME', 'Hold the plate.', F.BASES.home);
-      set('P', 'BACK UP', 'Drift toward the infield and read the play.', F.BASES.mound);
+
+      const cutMan = leftOfCenter ? 'SS' : '2B';
+      set(cutMan, 'CUTOFF', 'Go out and line yourself up between him and second base. ' +
+          'If he squeezes it you are done; if he drops it you already have the throw.',
+          F.lerp(ball, F.BASES.second, 0.45));
+      set(leftOfCenter ? '2B' : 'SS', 'COVER 2ND',
+          'Take the bag — if it falls in, the batter-runner is coming here.', F.BASES.second);
+      set('1B', 'COVER 1ST', 'Get to the bag. A dropped fly ball is a live ball and he is running.', F.BASES.first);
+      set('3B', 'COVER 3RD', 'Hold your bag until the catch is made.', F.BASES.third);
+      set('C', 'COVER HOME', 'Hold the plate and read the ball.', F.BASES.home);
+      set('P', 'BACK UP 2ND', 'Drift in behind second — that is where the throw goes if it drops.',
+          behind(ball, F.BASES.second, 30));
       return { title, outcome };
     }
 
@@ -447,18 +558,26 @@ const PLAYS = (() => {
       set('P', 'BACK UP HOME', 'Get deep behind the catcher, between him and the backstop.',
           behind(ball, F.BASES.home, 34));
     } else {
-      // Bases empty single — nobody to throw out but the batter-runner.
+      // Throw is going to second: either a bases-empty single, or a caught fly
+      // with the runner tagging up from first.
       const outMan = leftOfCenter ? 'SS' : '2B';
       const bagMan = leftOfCenter ? '2B' : 'SS';
-      set(outMan, 'SHORT RELAY', 'Go out and get in line — be there in case he tries to stretch it.',
+      set(outMan, tagging ? 'CUTOFF' : 'SHORT RELAY',
+          tagging ? 'Go out and line up between him and second — the tagging runner is the play.'
+                  : 'Go out and get in line — be there in case he tries to stretch it.',
           F.lerp(ball, F.BASES.second, 0.45));
-      set(bagMan, 'COVER 2ND', 'Take the bag — the batter-runner is the only play.', F.BASES.second);
-      set('1B', 'TRAIL THE RUNNER', 'Follow him toward second in case the throw comes back behind him.',
-          F.lerp(F.BASES.first, F.BASES.second, 0.5));
+      set(bagMan, 'COVER 2ND',
+          tagging ? 'Take the bag and put the tag on — he is coming from first.'
+                  : 'Take the bag — the batter-runner is the only play.', F.BASES.second);
+      if (tagging) set('1B', 'COVER 1ST', 'Get back to the bag in case they throw behind the runner.', F.BASES.first);
+      else set('1B', 'TRAIL THE RUNNER', 'Follow him toward second in case the throw comes back behind him.',
+               F.lerp(F.BASES.first, F.BASES.second, 0.5));
       set('3B', 'COVER 3RD', 'Hold your bag.', F.BASES.third);
       set('C', 'COVER HOME', 'Stay home and direct the play.', F.BASES.home);
-      set('P', 'BACK UP 3RD', 'Nobody on — you back up third in case he tries to stretch it into a triple.',
-          behind(ball, F.BASES.third, 34));
+      if (tagging) set('P', 'BACK UP 2ND', 'Get behind second on the throw from the outfield.',
+                       behind(ball, F.BASES.second, 30));
+      else set('P', 'BACK UP 3RD', 'Nobody on — you back up third in case he tries to stretch it into a triple.',
+               behind(ball, F.BASES.third, 34));
     }
 
     // Outfield backups.
